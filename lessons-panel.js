@@ -67,7 +67,85 @@ lddConfirm.addEventListener('click', async () => {
   }
 });
 
-function fn(){let e=Y();sn.hidden!==!e&&(sn.hidden=!e,e?ke().catch(t=>M(Ve(t))):(++kt,H=[],lddClose(),$e(),Ht(),W(""),We(),It(),g("lesson-group-form").reset(),g("lesson-draft-form").reset(),g("lesson-category").replaceChildren(),g("lesson-drafts").replaceChildren(),g("lesson-published").replaceChildren(),M("")))}new MutationObserver(fn).observe(un,{attributes:!0,attributeFilter:["hidden"]});fn();
+function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();}
+const wuduBookLessonGroup = 'a2498e19-16b9-45c0-9110-f27ff91af2b8';
+const lessonOrdinals = new Map([
+ ['الأول',1],['الثاني',2],['الثالث',3],['الرابع',4],['الخامس',5],['السادس',6],['السابع',7],['الثامن',8],['التاسع',9],['العاشر',10],
+ ['الحادي عشر',11],['الثاني عشر',12],['الثالث عشر',13],['الرابع عشر',14],['الخامس عشر',15],['السادس عشر',16],['السابع عشر',17],['الثامن عشر',18],['التاسع عشر',19]
+].map(([name,number])=>[normalize(name),number]));
+const lessonTens = ['العشرون','الثلاثون','الأربعون','الخمسون','الستون','السبعون','الثمانون','التسعون'];
+const lessonUnits = ['الحادي','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع'];
+for(const [i,ten] of lessonTens.entries()){
+ const base=20+i*10;
+ lessonOrdinals.set(normalize(ten),base);
+ for(const [j,unit] of lessonUnits.entries())lessonOrdinals.set(normalize(unit+' و'+ten),base+j+1);
+}
+function bookLessonNumber(title){
+ const match=normalize(title).replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)).replace(/\s+/g,' ').match(/^الدرس (.+)$/);
+ if(!match)return null;
+ const body=match[1];
+ if(/^[1-9][0-9]{0,3}$/.test(body))return Number(body);
+ return lessonOrdinals.get(body.replace(/ و /g,' و'))??null;
+}
+function rowsInLessonGroup(rows,groupId){
+ const matching=rows.filter(row=>row.groupId===groupId);
+ if(groupId!==wuduBookLessonGroup)return matching;
+ return matching.map((row,index)=>({row,index,owner:Number.isInteger(row.displayOrder)&&row.displayOrder>=1&&row.displayOrder<=50?row.displayOrder:0,number:bookLessonNumber(row.title)??Number.POSITIVE_INFINITY}))
+   .sort((a,b)=>{
+     if(a.owner&&b.owner)return a.owner-b.owner||a.index-b.index;
+     if(a.owner||b.owner)return a.owner?-1:1;
+     return a.number===b.number?a.index-b.index:a.number-b.number;
+   }).map(item=>item.row);
+}
+const lpoOpenButton=g('lesson-order-open'), lpoDialog=g('lesson-order-dialog'), lpoList=g('lesson-order-list'), lpoSave=g('lesson-order-save'), lpoUndo=g('lesson-order-undo'), lpoClose=g('lesson-order-close'), lpoStatus=g('lesson-order-status');
+let lpoRevision=null,lpoBusy=false,lpoSaved=[],lpoRows=[];
+const lpoIds=rows=>rows.map(row=>row.id);
+const lpoChanged=()=>JSON.stringify(lpoIds(lpoRows))!==JSON.stringify(lpoIds(lpoSaved));
+function lpoRender(){
+ lpoList.replaceChildren();
+ lpoRows.forEach((item,i)=>{
+  const pos=pe('span',new Intl.NumberFormat('ar',{useGrouping:false}).format(i+1));pos.className='lesson-order-pos';pos.setAttribute('aria-hidden','true');
+  const name=pe('span',item.title);name.className='lesson-order-name';
+  const li=pe('li','');li.append(pos,name);
+  for(const [offset,symbol,verb] of [[-1,'↑','رفع'],[1,'↓','خفض']]){
+   const target=i+offset;
+   const b=Yo(symbol,()=>{if(lpoBusy||target<0||target>=lpoRows.length)return;[lpoRows[i],lpoRows[target]]=[lpoRows[target],lpoRows[i]];lpoRender();lpoStatus.textContent=lpoChanged()?'تغييرات غير محفوظة.':'لم يُحفظ أي تغيير.';const controls=lpoList.children[target].querySelectorAll('button');let focus=controls[offset===-1?0:1];if(focus.disabled)focus=controls[offset===-1?1:0];focus.focus();});
+   b.className='secondary';b.setAttribute('aria-label',verb+' '+item.title);b.disabled=lpoBusy||target<0||target>=lpoRows.length;li.append(b);
+  }
+  lpoList.append(li);
+ });
+ lpoSave.disabled=lpoBusy||lpoRevision===null||!lpoRows.length||(!lpoChanged()&&lpoRevision!==0);
+ lpoUndo.disabled=lpoBusy||!lpoChanged();lpoClose.disabled=lpoBusy; lpoOpenButton.disabled=lpoBusy;
+}
+function lpoDismiss(){if(lpoBusy)return; lpoRevision=null;lpoSaved=[];lpoRows=[];if(lpoDialog.open)lpoDialog.close();lpoRender();}
+lpoClose.onclick=lpoDismiss;
+lpoDialog.addEventListener('cancel',e=>{e.preventDefault();lpoDismiss();});
+lpoUndo.onclick=()=>{lpoRows=[...lpoSaved];lpoStatus.textContent='لم يُحفظ أي تغيير.';lpoRender();};
+lpoOpenButton.onclick=async()=>{
+ if(!Y()||lpoBusy||he.open||lddDialog.open||Pe.open||lpoDialog.open)return;
+ lpoBusy=true;lpoRevision=null;lpoSaved=[];lpoRows=[];lpoStatus.textContent='جارٍ تحميل الترتيب…';lpoDialog.showModal();lpoRender();
+ try{
+  const state=await Tt('sawtiyat_lesson_order_state',{});
+  if(!Number.isSafeInteger(state?.revision)||state.revision<0||!Array.isArray(state.orderedIds)||!Array.isArray(state.activeItems)||state.activeItems.length>50||state.activeItems.some(row=>!Ge(row?.id)||typeof row.title!=='string'))throw Error();
+  lpoRevision=state.revision;
+  const rank=new Map(state.orderedIds.map((id,i)=>[id,i+1]));
+  lpoRows=rowsInLessonGroup(state.activeItems.map(row=>({...row,groupId:wuduBookLessonGroup,displayOrder:rank.get(row.id)??0})),wuduBookLessonGroup);lpoSaved=[...lpoRows];
+  lpoStatus.textContent=lpoRows.length?'يتغيّر ترتيب العرض فقط، وتبقى روابط التنزيل كما هي.':'لا توجد دروس منشورة في هذا التبويب.';
+ }catch(e){lpoStatus.textContent=Ve(e);}finally{lpoBusy=false;if(!Y())lpoDismiss();lpoRender();}
+};
+lpoSave.onclick=async()=>{
+ if(!Y()||lpoBusy||lpoSave.disabled||lpoRevision===null)return;
+ lpoBusy=true;lpoRender();lpoStatus.textContent='جارٍ حفظ الترتيب…';
+ const expected=lpoRevision,ids=lpoIds(lpoRows);
+ try{
+  const result=await Tt('sawtiyat_lesson_order_save',{expected_revision:expected,requested_ids:ids});
+  if(result?.revision!==expected+1||JSON.stringify(result.orderedIds)!==JSON.stringify(ids))throw Error();
+  lpoRevision=result.revision;lpoSaved=[...lpoRows];lpoStatus.textContent='حُفظ ترتيب الدروس.';
+ }catch(e){lpoRevision=null;lpoStatus.textContent='تعذّر تأكيد الحفظ. أغلق ترتيب الدروس وافتحه مجددًا قبل المحاولة.';}
+ finally{lpoBusy=false;if(!Y())lpoDismiss();lpoRender();}
+};
+
+function fn(){let e=Y();sn.hidden!==!e&&(sn.hidden=!e,e?ke().catch(t=>M(Ve(t))):(++kt,H=[],lpoDismiss(),lddClose(),$e(),Ht(),W(""),We(),It(),g("lesson-group-form").reset(),g("lesson-draft-form").reset(),g("lesson-category").replaceChildren(),g("lesson-drafts").replaceChildren(),g("lesson-published").replaceChildren(),M("")))}new MutationObserver(fn).observe(un,{attributes:!0,attributeFilter:["hidden"]});fn();
 /*! Bundled license information:
 
 @noble/hashes/utils.js:
