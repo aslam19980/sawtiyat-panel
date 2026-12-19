@@ -14,3 +14,12 @@
 .pilot-create{margin-block-start:17px;padding:12px;border-radius:13px;background:#fffaf1;border:1px solid #dfc8ad}.pilot-create h3{margin:0;font-size:1.02rem}.pilot-create button{margin-top:5px}#send-pilot-status{font-size:.82rem}#send-pilot-status:empty{display:none}
 
 .auth-options button[aria-pressed=true]{background:#6f3c05;color:#fff9ed;border:1px solid #6f3c05}.auth-options button[aria-pressed=false]{background:#fff7eb;color:#633707;border:1px solid #d8b892}
+/* Owner-only clip form and confirmation, scoped away from existing audio workflows. */
+#clip-draft-form .primary,#clip-draft-form #clip-cancel-edit{margin-block-start:.65rem}
+#clip-review-link{color:#6f3c05;text-underline-offset:.22em}
+#clip-confirm-wrap:not([hidden]){display:flex;align-items:flex-start;gap:9px;margin:13px 0;color:#402917;line-height:1.55}
+#clip-confirm-wrap input[type=checkbox]{flex:none;inline-size:1.2rem;block-size:1.2rem;min-height:0;margin:4px 0 0;padding:0;accent-color:#6f3c05}
+#clip-review-commit,#clip-review-close{margin:4px 0 0 5px}
+#clip-review-close,#clip-cancel-edit{background:#fffaf0;color:#6f3c05;border:1px solid #d8bc92}
+#clip-panel-status{margin-block:10px;color:#684426}
+#clip-panel-rows button{margin:4px 0 0 5px}
