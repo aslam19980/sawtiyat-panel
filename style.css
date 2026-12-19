@@ -28,3 +28,5 @@
 #lesson-confirm-wrap:not([hidden]){display:flex;align-items:center;gap:9px;margin-block:12px}
 #lesson-review #lesson-confirm{appearance:auto;flex:none;inline-size:20px;block-size:20px;min-height:0;margin:0;padding:0;accent-color:#6f3c05}
 #lesson-review .draft-actions{display:flex;flex-wrap:wrap;gap:7px}
+
+#lesson-group-tools{margin:16px 0;padding:12px 14px;border:1px solid #decbb0;border-radius:13px}#lesson-group-tools select{margin-block:4px 8px}#lesson-remove-dialog .draft-actions{display:flex;flex-wrap:wrap;gap:8px}#lesson-remove-cancel{background:#f4ebdc;color:#6f3c05}
