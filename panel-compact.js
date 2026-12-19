@@ -1,0 +1,74 @@
+const byId = id => document.getElementById(id);
+const main = byId('compact-main');
+const editor = byId('editor');
+const logout = byId('logout');
+const welcome = byId('welcome');
+const overview = byId('overview');
+const menu = byId('compact-menu');
+const trigger = byId('compact-menu-open');
+const close = byId('compact-menu-close');
+const unavailable = byId('compact-unavailable');
+const names = ['overview','editor','library','published-list','lesson-pane','owner-account'];
+const targets = [...main.querySelectorAll('[data-panel-target]')];
+let active = 'overview';
+let ready = false;
+let focusDestination = null;
+function updateAvailability() {
+  unavailable.hidden = !ready || !byId(active).hidden;
+}
+function update() {
+  main.dataset.panel = active;
+  updateAvailability();
+  for (const button of targets) {
+    if (menu.contains(button)) {
+      if (button.dataset.panelTarget === active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  }
+}
+function go(name) {
+  if (!ready || !names.includes(name)) return;
+  active = name;
+  update();
+  const heading = byId(name).querySelector('h2');
+  focusDestination = menu.open ? heading : null;
+  if (menu.open) menu.close();
+  window.scrollTo(0, 0);
+  if (!focusDestination) heading.focus({preventScroll: true});
+}
+function sync() {
+  if (!ready && !editor.hidden && !logout.hidden && welcome.hidden) {
+    active = 'overview';
+    ready = true;
+    overview.hidden = false;
+    update();
+    document.body.classList.add('compact-owner');
+    trigger.hidden = false;
+  } else if (ready && (editor.hidden || logout.hidden || !welcome.hidden)) {
+    ready = false;
+    focusDestination = null;
+    if (menu.open) menu.close();
+    overview.hidden = true;
+    trigger.hidden = true;
+    document.body.classList.remove('compact-owner');
+  }
+  updateAvailability();
+}
+if (typeof menu.showModal === 'function' && getComputedStyle(main).getPropertyValue('--compact-ready').trim() === 'yes') {
+  for (const name of names) byId(name).querySelector('h2').setAttribute('tabindex', '-1');
+  for (const button of targets) button.addEventListener('click', () => go(button.dataset.panelTarget));
+  trigger.addEventListener('click', () => { if (ready && !menu.open) menu.showModal(); });
+  close.addEventListener('click', () => menu.close());
+  menu.addEventListener('click', e => {
+    if (e.target !== menu) return;
+    const r = menu.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) menu.close();
+  });
+  menu.addEventListener('close', () => {
+    if (ready) (focusDestination ?? trigger).focus({preventScroll: true});
+    focusDestination = null;
+  });
+  const observer = new MutationObserver(sync);
+  for (const el of [logout, welcome, ...names.map(byId)]) observer.observe(el, {attributes:true, attributeFilter:['hidden']});
+  sync();
+}
