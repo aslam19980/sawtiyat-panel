@@ -37,8 +37,9 @@ window.SawtiyatLessonSources=(function(){
    try{
     const payload=await api.post('list',{});
     if(current!==epoch||!api.ownerActive()||!Array.isArray(payload?.items))return;
-    const draft=g('lesson-linked-drafts'), live=g('lesson-linked-published');draft.replaceChildren();live.replaceChildren();
-    for(const row of payload.items){if(row.category!=='lesson'||!idok(row.id)||!idok(row.rev))continue;(row.published_at?live:draft).append(rowOf(row));}
+    const draft=g('lesson-linked-drafts'), linked=[];draft.replaceChildren();
+    for(const row of payload.items){if(row.category!=='lesson'||!idok(row.id)||!idok(row.rev))continue;const entry=rowOf(row);if(row.published_at)linked.push({id:row.group_id,node:entry});else draft.append(entry);}
+    window.SawtiyatPanelGroups.setLinked(linked);
    }catch{if(current===epoch&&api.ownerActive())note('تعذّر تحميل المسودات الإضافية. إضافة الملفات ما زالت متاحة.');}
    finally{loading=false;}
   }
@@ -72,7 +73,7 @@ window.SawtiyatLessonSources=(function(){
   g('lesson-source-edit-cancel').onclick=()=>{reset();g('lesson-title').value='';note('');};
   g('lesson-source-pick').onclick=()=>file.click();file.addEventListener('change',()=>{g('lesson-source-file-name').textContent=file.files?.[0]?.name||'لم يُختر ملف';});
   const observer=new MutationObserver(()=>{
-   if(!api.ownerActive()){++epoch;reset();note('');g('lesson-linked-drafts').replaceChildren();g('lesson-linked-published').replaceChildren();if(dialog.open)dialog.close();}
+   if(!api.ownerActive()){++epoch;reset();note('');g('lesson-linked-drafts').replaceChildren();window.SawtiyatPanelGroups.setLinked([]);if(dialog.open)dialog.close();}
    else if(!g('lesson-pane').hidden)void refresh();
   });
   for(const watched of ['lesson-pane','editor','logout']){const el=g(watched);if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});}

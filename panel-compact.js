@@ -7,6 +7,7 @@ const overview = byId('overview');
 const menu = byId('compact-menu');
 const trigger = byId('compact-menu-open');
 const close = byId('compact-menu-close');
+const back = byId('compact-return');
 const unavailable = byId('compact-unavailable');
 const names = ['overview','editor','library','published-list','lesson-pane','owner-account'];
 const targets = [...main.querySelectorAll('[data-panel-target]')];
@@ -18,6 +19,7 @@ function updateAvailability() {
 }
 function update() {
   main.dataset.panel = active;
+  back.hidden = !ready || active === 'overview';
   updateAvailability();
   for (const button of targets) {
     if (menu.contains(button)) {
@@ -50,6 +52,7 @@ function sync() {
     if (menu.open) menu.close();
     overview.hidden = true;
     trigger.hidden = true;
+    back.hidden = true;
     document.body.classList.remove('compact-owner');
   }
   updateAvailability();
@@ -59,6 +62,7 @@ if (typeof menu.showModal === 'function' && getComputedStyle(main).getPropertyVa
   for (const button of targets) button.addEventListener('click', () => go(button.dataset.panelTarget));
   trigger.addEventListener('click', () => { if (ready && !menu.open) menu.showModal(); });
   close.addEventListener('click', () => menu.close());
+  back.addEventListener('click', () => go('overview'));
   menu.addEventListener('click', e => {
     if (e.target !== menu) return;
     const r = menu.getBoundingClientRect();
