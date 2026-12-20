@@ -84,12 +84,13 @@ mountOwnerClipStats(()=> $?.clipStats());
 
 function mountOwnerVaried(api){
  const panel=document.getElementById('varied-owner');if(!panel)return;
- const el=id=>document.getElementById('varied-'+id), groupForm=el('group-form'), fileForm=el('file-form'), pick=el('group-pick'), file=el('file'), status=el('status'), reload=el('reload'), collection=el('collection'), sample=el('input-audio'), review=el('confirm'), reviewAudio=el('review-audio'), reviewStatus=el('review-status'), commitBtn=el('confirm-submit');
+ const el=id=>document.getElementById('varied-'+id), groupForm=el('group-form'), fileForm=el('file-form'), pick=el('group-pick'), file=el('file'), status=el('status'), fileStatus=el('file-status'), reload=el('reload'), collection=el('collection'), sample=el('input-audio'), review=el('confirm'), reviewAudio=el('review-audio'), reviewStatus=el('review-status'), commitBtn=el('confirm-submit');
  const mime={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',wav:'audio/wav'};
  const validPath=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/[a-f0-9]{64}\.(mp3|m4a|ogg|wav)$/;
- let model=null,busy=false,epoch=0,objectUrl=null,pending=null;
+ let model=null,busy=false,epoch=0,objectUrl=null,pending=null,openGroup=null;
  const text=(tag,v)=>{const e=document.createElement(tag);e.textContent=v;return e;};
  const say=v=>{status.textContent=v;};
+ const fileSay=v=>{fileStatus.textContent=v;};
  function enabled(){const locked=busy||!model;for(const n of groupForm.elements)n.disabled=locked;for(const n of fileForm.elements)n.disabled=locked||!model.groups.length;el('confirm-back').disabled=busy;commitBtn.disabled=busy;}
  function resetSample(){sample.pause();sample.removeAttribute('src');sample.hidden=true;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}}
  function clearReview(){pending=null;reviewAudio.pause();reviewAudio.removeAttribute('src');reviewAudio.hidden=true;reviewStatus.textContent='';}
@@ -97,12 +98,12 @@ function mountOwnerVaried(api){
   const selected=pick.value;pick.replaceChildren(new Option('اختر قسمًا',''),...model.groups.map(x=>new Option(x.title,x.id)));if(model.groups.some(x=>x.id===selected))pick.value=selected;
   const view=document.createDocumentFragment();if(!model.groups.length)view.append(text('p','لا توجد أقسام بعد. أضف أول قسم للبدء.'));
   for(const group of model.groups){
-    const details=document.createElement('details');details.className='varied-box';details.append(text('summary',group.title));
+    const details=document.createElement('details');details.className='varied-box';details.dataset.variedGroup=group.id;details.open=group.id===openGroup;details.append(text('summary',group.title));
     const clips=model.clips.filter(x=>x.group_id===group.id);
     if(!clips.length)details.append(text('p','لا توجد مقاطع في هذا القسم.'));
     for(const row of clips){
       const item=document.createElement('div');item.className='varied-item';item.append(text('strong',row.title),text('small',row.published?'منشور':'مسودة'));
-      const button=text('button',row.published?'مراجعة وإلغاء النشر':'مراجعة ونشر');button.type='button';button.className='secondary';button.onclick=()=>openReview(row,group.title);item.append(button);details.append(item);
+      const button=text('button',row.published?'مراجعة وإلغاء النشر':'مراجعة ونشر');button.type='button';button.className='secondary';button.dataset.variedClip=row.id;button.onclick=()=>openReview(row,group.title);item.append(button);details.append(item);
     } view.append(details);
   }
   collection.replaceChildren(view);enabled();
@@ -113,8 +114,8 @@ function mountOwnerVaried(api){
   catch{if(panel.hidden||epoch!==current)return;say('تعذّر تحميل الأقسام.');reload.hidden=false;}
  }
  function updateFile(){
-   resetSample();const f=file.files[0];if(!f)return;
-   const ext=f.name.split('.').at(-1)?.toLowerCase();if(!Object.hasOwn(mime,ext)||f.size<44||f.size>50000000){file.value='';say('اختر ملفًا صوتيًا صحيحًا لا يتجاوز ٥٠ م.ب.');return;}
+   fileSay('');resetSample();const f=file.files[0];if(!f)return;
+   const ext=f.name.split('.').at(-1)?.toLowerCase();if(!Object.hasOwn(mime,ext)||f.size<44||f.size>50000000){file.value='';fileSay('اختر ملفًا صوتيًا صحيحًا لا يتجاوز ٥٠ م.ب.');return;}
    objectUrl=URL.createObjectURL(f);sample.src=objectUrl;sample.hidden=false;say('');
  }
  function duration(){return new Promise((resolve,reject)=>{
@@ -131,12 +132,29 @@ function mountOwnerVaried(api){
  file.addEventListener('change',updateFile);
  fileForm.addEventListener('submit',async e=>{
    e.preventDefault();if(!model||busy)return;const f=file.files[0],grp=pick.value,label=el('title').value.trim(),fmt=f?.name.split('.').at(-1)?.toLowerCase();
-   if(!f||!grp||!label||!Object.hasOwn(mime,fmt)||f.size<44||f.size>50000000||!objectUrl)return say('اختر القسم واكتب عنوانًا واختر ملفًا صوتيًا صحيحًا.');
-   let path=null;busy=true;enabled();say('جارٍ فحص الملف ورفعه…');
-   try{const millis=await duration(), bytes=f.size, wanted=crypto.randomUUID(), digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');sample.pause();path=`${wanted}/${digest}.${fmt}`;
-     await api.variedUpload(path,f,mime[fmt]);await api.variedAction('draft',{wanted,grp,label,fmt,bytes,millis,digest});
-     resetSample();fileForm.reset();busy=false;await load('حُفظ المقطع كمسودة.');if(!panel.hidden&&model)pick.value=grp;
-   }catch{if(path)try{await api.variedCleanup(path);}catch{}say('تعذّر حفظ المقطع. تأكد من الملف والاتصال ثم أعد المحاولة.');}
+   if(!f||!grp||!label||!Object.hasOwn(mime,fmt)||f.size<44||f.size>50000000||!objectUrl)return fileSay('اختر القسم واكتب عنوانًا واختر ملفًا صوتيًا صحيحًا.');
+   let path=null, stage='read';busy=true;enabled();fileSay('جارٍ فحص الملف…');
+   try{
+     const millis=await duration(),payload=await f.arrayBuffer(),bytes=payload.byteLength,wanted=crypto.randomUUID();
+     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',payload)),b=>b.toString(16).padStart(2,'0')).join('');
+     sample.pause();path=`${wanted}/${digest}.${fmt}`;
+     stage='upload';fileSay('جارٍ رفع الملف…');
+     // Pass bytes, not the Android File blob. The SDK otherwise constructs multipart using the phone's MIME type.
+     await api.variedUpload(path,payload,mime[fmt]);
+     stage='draft';fileSay('جارٍ حفظ المسودة…');
+     await api.variedAction('draft',{wanted,grp,label,fmt,bytes,millis,digest});
+     openGroup=grp;resetSample();fileForm.reset();busy=false;
+     fileSay('حُفظت المسودة. للظهور في التطبيق، اضغط «مراجعة ونشر».');
+     await load();
+     if(!panel.hidden&&model){pick.value=grp;const next=collection.querySelector('[data-varied-clip="'+wanted+'"]');if(next){next.scrollIntoView({block:'center'});next.focus({preventScroll:true});}}
+   }catch(error){
+     if(path)try{await api.variedCleanup(path);}catch{}
+     const detail=String(error?.message||'');
+     if(stage==='read')fileSay('تعذّرت قراءة الملف الصوتي. اختر الملف مرة أخرى.');
+     else if(stage==='upload')fileSay(/mime|content.?type|media.?type/i.test(detail)?'لم يقبل الخادم صيغة الملف. جرّب ملف M4A أو MP3 قابلًا للتشغيل.':'لم يكتمل رفع الملف. تحقّق من الاتصال وحاول مرة أخرى؛ الملف لا يزال محددًا.');
+     else fileSay('رُفع الملف لكن لم تُحفظ المسودة. حاول مرة أخرى؛ الملف لا يزال محددًا.');
+     fileStatus.focus({preventScroll:true});
+   }
    finally{busy=false;enabled();}
  });
  async function openReview(row,group){
@@ -147,11 +165,11 @@ function mountOwnerVaried(api){
  }
  commitBtn.addEventListener('click',async()=>{
    if(!pending||busy)return;const row=pending;busy=true;enabled();reviewStatus.textContent='جارٍ الحفظ…';
-   try{if(await api.variedAction('publication',{wanted:row.id,publish:!row.published})!==true)throw Error('Publication failed');review.close();busy=false;await load(row.published?'أُلغي نشر المقطع.':'نُشر المقطع.');}
+   try{if(await api.variedAction('publication',{wanted:row.id,publish:!row.published})!==true)throw Error('Publication failed');review.close();busy=false;openGroup=row.group_id;await load(row.published?'أُلغي نشر المقطع.':'نُشر المقطع.');}
    catch{reviewStatus.textContent='لم نتمكن من تأكيد التغيير. حاول مرة أخرى.';}
    finally{busy=false;enabled();}
  });
  el('confirm-back').addEventListener('click',()=>review.close());review.addEventListener('cancel',e=>{if(busy)e.preventDefault();});review.addEventListener('close',clearReview);reload.addEventListener('click',()=>load());
- document.addEventListener('sawtiyat:panel',e=>{if(e.detail==='varied-owner'){if(panel.hidden){panel.hidden=false;load();}}else if(!panel.hidden){++epoch;panel.hidden=true;if(review.open)review.close();resetSample();fileForm.reset();groupForm.reset();model=null;collection.replaceChildren();}});
+ document.addEventListener('sawtiyat:panel',e=>{if(e.detail==='varied-owner'){if(panel.hidden){panel.hidden=false;load();}}else if(!panel.hidden){++epoch;panel.hidden=true;if(review.open)review.close();resetSample();fileForm.reset();fileSay('');openGroup=null;groupForm.reset();model=null;collection.replaceChildren();}});
 }
 mountOwnerVaried($);
