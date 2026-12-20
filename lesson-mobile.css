@@ -1,0 +1,19 @@
+#lesson-pane #lesson-draft-form{margin-block:13px 15px}
+#lesson-group-admin{margin-block:12px 18px;border:1px solid var(--border);border-radius:12px;background:#fffaf2}
+#lesson-group-admin summary{padding:10px 12px;min-height:44px;cursor:pointer;font-weight:700;color:#6f3c05}
+#lesson-group-admin[open] summary{border-block-end:1px solid var(--border)}
+#lesson-group-admin form,#lesson-group-admin fieldset{margin:12px}
+#lesson-draft-form .lesson-field-error,#lesson-draft-form .lesson-form-errors{margin:0;color:#84331d;font-size:.83rem;line-height:1.45}
+#lesson-draft-form .lesson-form-errors:empty{display:none}
+#lesson-draft-form [aria-invalid=true],#lesson-draft-form .lesson-source-file-control:has([aria-invalid=true]){border-color:#a74129}
+#lesson-draft-form .lesson-source-file-control button{min-height:44px}
+#lesson-grouped-published button.lesson-unpublish{background:#fffaf2;border-color:#e6cfb3;color:#6f3c05;font-size:.81rem}
+#lesson-review audio{display:block;min-width:0;margin-block:10px}
+#lesson-review audio[hidden],#lesson-review-retry[hidden]{display:none}
+#lesson-review-retry{min-height:44px;margin-block:4px}
+#lesson-order-dialog .lesson-order-toolbar{position:sticky;inset-block-start:0;z-index:1;background:#fffdf9;padding:6px 0 7px;border-block-end:1px solid #e8d9c3}
+#lesson-order-dialog .lesson-order-toolbar .actions{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+#lesson-order-dialog .lesson-order-toolbar button{min-height:44px;padding-inline:9px;margin:0}
+#lesson-order-dialog .lesson-order-toolbar p{margin:6px 0 0}
+#lesson-order-dialog .lesson-order-toolbar p:empty{display:none}
+#lesson-order-dialog:has(.lesson-order-toolbar){scroll-padding-block-start:84px}
