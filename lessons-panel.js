@@ -190,7 +190,7 @@ tus-js-client/lib.esm/browser/fileReader.js:
 function bootApprovedLessonSources(){
  if(!window.SawtiyatLessonSources)return;
  window.SawtiyatLessonSources.start({ownerActive:()=>Y(),post:async(route,body)=>{
-  if(!Y()||!["list","save","change"].includes(route))throw Object.assign(new Error("owner_only"),{code:"owner_only"});
+  if(!Y()||!["list","change"].includes(route))throw Object.assign(new Error("owner_only"),{code:"owner_only"});
   const r=await fetch(At+"/functions/v1/sawtiyat-media-v3/owner/"+route,{method:"POST",redirect:"error",cache:"no-store",headers:{...ln(),"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(85000)});
   const payload=await r.json();if(!r.ok)throw Object.assign(new Error("owner_request_failed"),{code:payload?.error});return payload;
  }});
