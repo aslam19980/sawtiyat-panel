@@ -9,7 +9,7 @@ const trigger = byId('compact-menu-open');
 const close = byId('compact-menu-close');
 const back = byId('compact-return');
 const unavailable = byId('compact-unavailable');
-const names = ['overview','editor','library','published-list','lesson-pane','owner-account'];
+const names = ['overview','editor','library','published-list','lesson-pane','owner-account','clip-stats'];
 const targets = [...main.querySelectorAll('[data-panel-target]')];
 let active = 'overview';
 let ready = false;
@@ -21,6 +21,7 @@ function update() {
   main.dataset.panel = active;
   back.hidden = !ready || active === 'overview';
   updateAvailability();
+  document.dispatchEvent(new CustomEvent('sawtiyat:panel', {detail:active}));
   for (const button of targets) {
     if (menu.contains(button)) {
       if (button.dataset.panelTarget === active) button.setAttribute('aria-current', 'page');
@@ -54,6 +55,7 @@ function sync() {
     trigger.hidden = true;
     back.hidden = true;
     document.body.classList.remove('compact-owner');
+    document.dispatchEvent(new CustomEvent('sawtiyat:panel', {detail:null}));
   }
   updateAvailability();
 }
