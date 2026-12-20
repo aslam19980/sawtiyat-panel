@@ -4,7 +4,7 @@
  const WUDU='a2498e19-16b9-45c0-9110-f27ff91af2b8';
  const validId=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
  const kinds=[['women-lecture','محاضرات النساء'],['sermon','الخطب'],['lecture','المحاضرات']];
- const fmt=new Intl.NumberFormat('ar',{useGrouping:false});
+ const fmt=new Intl.NumberFormat('ar-SA-u-nu-arab',{useGrouping:false});
  const ui=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
  const key=(kind,id)=>`${kind}:${id}`;
  const open=new Map();
