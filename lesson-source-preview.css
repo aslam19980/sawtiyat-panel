@@ -1,0 +1,22 @@
+#lesson-draft-form .lesson-source-form-title{margin:0 0 2px;font-size:1.06rem}
+#lesson-draft-form .lesson-source{border:0;min-inline-size:0;padding:0;margin:4px 0 0}
+#lesson-draft-form .lesson-source legend{font-weight:700;margin:0 0 7px;padding:0;font-size:.94rem}
+.lesson-source-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#lesson-draft-form .lesson-source-options label{min-width:0;display:block;position:relative;padding:0;margin:0}
+.lesson-source-options input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.lesson-source-options span{display:flex;min-block-size:44px;justify-content:center;align-items:center;text-align:center;line-height:1.45;padding:5px;border:1px solid #ddcbb0;border-radius:10px;background:#fffaf1;color:#65401b;font-weight:700;font-size:.82rem}
+.lesson-source-options input:checked+span{background:#6f3c05;color:#fff7e6;border-color:#6f3c05}
+.lesson-source-options input:focus-visible+span{outline:2px solid #876033;outline-offset:2px}
+#lesson-draft-form .lesson-source-field>label{margin:0 0 5px}
+#lesson-draft-form .lesson-source-field[hidden]{display:none}
+#lesson-draft-form .lesson-source-help{margin:6px 0 0;color:#745f49;font-size:.75rem;line-height:1.55}
+#lesson-source-url{direction:ltr;text-align:left;font-family:system-ui,sans-serif}
+.lesson-source-file-control{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 5px;border:1px solid #ddcbb0;border-radius:10px;background:#fff}
+#lesson-draft-form .lesson-source-file-control #lesson-recording{position:absolute;opacity:0;inline-size:1px;block-size:1px;min-height:0;padding:0;inset:0 auto auto 0}
+#lesson-draft-form .lesson-source-file-control button{min-height:36px;font-size:.8rem;margin:0;padding:4px 9px;flex:none}
+#lesson-draft-form .lesson-source-file-control span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#745f49;font-size:.76rem}
+#lesson-draft-form .lesson-source-file-control:focus-within{outline:2px solid #876033;outline-offset:1px}
+#lesson-source-review #lesson-source-review-check{appearance:auto;flex:none;inline-size:20px;block-size:20px;min-height:0;padding:0;accent-color:#6f3c05}
+#lesson-source-review-confirmation{display:flex;align-items:start;gap:7px}
+#lesson-source-review-confirmation[hidden],#lesson-source-edit-cancel[hidden],#lesson-linked-drafts:empty,#lesson-linked-published:empty,#lesson-source-status:empty{display:none}
+#lesson-linked-drafts .draft-actions,#lesson-linked-published .draft-actions,#lesson-source-review .draft-actions{display:flex;gap:8px;flex-wrap:wrap}
