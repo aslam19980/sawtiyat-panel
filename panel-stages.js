@@ -36,7 +36,7 @@
     const source=[...host.querySelectorAll('[data-unified-review="varied"]')].find(e=>e.dataset.variedClip===saved.id);
     return source?.closest('.varied-item')||null;
    }
-   return [...host.querySelectorAll('[data-stage-draft-id]')].find(e=>e.dataset.stageDraftId===saved.id)||null;
+   return [...host.querySelectorAll('[data-stage-draft-id]'),...(saved.type==='lesson'?[...g('lesson-linked-drafts').querySelectorAll('[data-stage-draft-id]')]:[])].find(e=>e.dataset.stageDraftId===saved.id)||null;
  }
  function clearSaved(){saved=null;savedView.hidden=true;normal.hidden=false;}
  function updateBefore(){
@@ -58,13 +58,20 @@
    for(const [type,list] of combos)for(const row of list){
     if(!row)continue;const source=row.querySelector('[data-stage-draft-edit]');
     const group=(type==='varied'?row.closest('details')?.querySelector('summary')?.textContent:undefined)?.trim()||'مسودة خاصة';
-    const tile=card(source,row,type,group,source?'فتح المسودة':'عرض المسودة',before,()=>source?clickNative(source):fallback(type,row));if(tile)next.append(tile);
+    const tile=card(source,row,type,group,source?'فتح المسودة':'عرض المسودة',before,()=>source?clickNative(source):fallback(type,row));
+    const review=row.querySelector('[data-unified-review]');
+    if(tile&&review){const visit=button('مراجعة للنشر','secondary stage-card-review',()=>{if(active(before))clickNative(review);});visit.disabled=review.disabled;visit.setAttribute('aria-label','مراجعة للنشر '+(row.querySelector('strong')?.textContent??''));tile.append(visit);}
+    if(tile)next.append(tile);
    }
    const note=g('varied-status').textContent.trim();status('stage-before-empty',note||(next.childElementCount?'':'لا توجد مواد في هذا العرض الآن.'));q.replaceChildren(next);
  }
  document.addEventListener('sawtiyat:draft-saved',e=>{
    const data=e.detail;if(!data||!Object.hasOwn(draftHosts,data.type)||!document.body.classList.contains('compact-owner')||main.dataset.panel!==origins[data.type]||typeof data.title!=='string'||!/^[0-9a-f-]{36}$/i.test(data.id))return;
-   saved=data;g('overview').querySelector('[data-panel-target="before-publish"]').click();updateBefore();g('stage-saved-heading').focus({preventScroll:true});
+   saved=data;g('stage-saved-heading').textContent='تم حفظ المسودة';g('overview').querySelector('[data-panel-target="before-publish"]').click();updateBefore();g('stage-saved-heading').focus({preventScroll:true});
+ });
+ document.addEventListener('sawtiyat:draft-edited',e=>{
+   const data=e.detail;if(!data||!active(before)||!Object.hasOwn(draftHosts,data.type)||typeof data.title!=='string'||!/^[0-9a-f-]{36}$/i.test(data.id))return;
+   saved=data;g('stage-saved-heading').textContent='تم حفظ التعديل';updateBefore();g('stage-saved-heading').focus({preventScroll:true});
  });
  g('stage-saved-list').onclick=()=>{clearSaved();updateBefore();before.querySelector('h2').focus({preventScroll:true});};
  g('stage-saved-review').onclick=()=>{if(active(before))clickNative(findSaved()?.querySelector('[data-unified-review]'));};
@@ -122,10 +129,12 @@
  }
  g('stage-section-back').onclick=()=>{const prev=selected?.id;closeSection();updateManage();[...g('stage-section-list').children].find(b=>b.dataset.stageSection===prev)?.focus({preventScroll:true});window.scrollTo(0,0);};
  query.addEventListener('input',updateManage);
+ document.addEventListener('sawtiyat:publication-status',e=>{if(document.body.classList.contains('compact-owner')&&typeof e.detail==='string')status('stage-publication-feedback',e.detail);});
  function refresh(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;updateBefore();updateManage();});}
  const watch=new MutationObserver(refresh);
  for(const id of ['drafts','lesson-drafts','lesson-linked-drafts','varied-collection','varied-status','published-rows','lesson-grouped-published'])watch.observe(g(id),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['disabled']});
  document.addEventListener('sawtiyat:panel',e=>{
+   if(e.detail===null)status('stage-publication-feedback','');
    if(e.detail===null||lastStage==='before-publish'&&e.detail!=='before-publish')clearSaved();
    if(e.detail===null||lastStage==='manage-published'&&e.detail!=='manage-published')closeSection(true);
    lastStage=e.detail;refresh();
