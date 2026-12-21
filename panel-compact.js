@@ -9,9 +9,10 @@ const trigger = byId('compact-menu-open');
 const close = byId('compact-menu-close');
 const back = byId('compact-return');
 const unavailable = byId('compact-unavailable');
-const names = ['overview','editor','library','published-list','lesson-pane','owner-account','clip-stats','varied-owner'];
+const names = ['publish-center','overview','editor','library','published-list','lesson-pane','owner-account','clip-stats','varied-owner'];
 const targets = [...main.querySelectorAll('[data-panel-target]')];
 let active = 'overview';
+let mode = '';
 let ready = false;
 let focusDestination = null;
 function updateAvailability() {
@@ -19,6 +20,7 @@ function updateAvailability() {
 }
 function update() {
   main.dataset.panel = active;
+  main.dataset.panelMode = mode;
   back.hidden = !ready || active === 'overview';
   updateAvailability();
   document.dispatchEvent(new CustomEvent('sawtiyat:panel', {detail:active}));
@@ -29,9 +31,10 @@ function update() {
     }
   }
 }
-function go(name) {
+function go(name, view = '') {
   if (!ready || !names.includes(name)) return;
   active = name;
+  mode = view;
   update();
   const heading = byId(name).querySelector('h2');
   focusDestination = menu.open ? heading : null;
@@ -42,6 +45,7 @@ function go(name) {
 function sync() {
   if (!ready && !editor.hidden && !logout.hidden && welcome.hidden) {
     active = 'overview';
+    mode = '';
     ready = true;
     overview.hidden = false;
     update();
@@ -61,7 +65,11 @@ function sync() {
 }
 if (typeof menu.showModal === 'function' && getComputedStyle(main).getPropertyValue('--compact-ready').trim() === 'yes') {
   for (const name of names) byId(name).querySelector('h2').setAttribute('tabindex', '-1');
-  for (const button of targets) button.addEventListener('click', () => go(button.dataset.panelTarget));
+  for (const button of targets) button.addEventListener('click', () => {
+    const m = byId('unified-add');
+    if (m?.open && m.contains(button)) m.close();
+    go(button.dataset.panelTarget, button.dataset.panelMode);
+  });
   trigger.addEventListener('click', () => { if (ready && !menu.open) menu.showModal(); });
   close.addEventListener('click', () => menu.close());
   back.addEventListener('click', () => go('overview'));

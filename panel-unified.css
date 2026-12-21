@@ -1,0 +1,25 @@
+@font-face{font-family:UnifiedNaskh;src:url(NotoNaskhArabic-Bold.ttf) format('truetype');font-display:swap;font-weight:700}
+.compact-owner{background:#f5eee1;color:#2e2217}
+.compact-owner #compact-main{width:100%;max-width:650px}
+.unified-display,.unified-hero h2{font-family:UnifiedNaskh,NotoTitle,serif;font-weight:700;line-height:1.2}
+.unified-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;padding:19px;background:#6f3c05}
+.unified-hero h2{font-size:2.15rem;color:#fff6e4;margin:0}.unified-hero p{color:#f0ddc0;max-width:90%;margin-block:6px 13px}
+.unified-arch{position:absolute;z-index:-1;width:190px;height:190px;inset-inline-end:-37px;top:-21px;color:#edc686;opacity:.35}
+.unified-add-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:49px;border-radius:10px;background:#fff9ed;color:#58350d}
+.unified-hub-link{border:1px solid #e4d7c6;border-radius:14px;background:#fffbf4;margin-top:15px;padding:5px;overflow:hidden}.unified-hub-link .compact-row{min-height:62px}.unified-hub-link strong{font-size:1rem}
+.unified-library.compact-shortcuts{background:transparent;border:0;padding:0;border-radius:0}.unified-library .compact-row{border-bottom:1px solid #e5d7c2;min-height:46px}.unified-library .compact-row:first-child{border-top:1px solid #e5d7c2}
+#overview .unified-display,#publish-center h3.unified-display{font-size:1.65rem;margin:16px 0 7px}
+#publish-center{padding:2px 1px 15px}#publish-center[hidden],#varied-confirm:not([open]),#unified-add:not([open]){display:none!important}
+#publish-center-title,#unified-add-title{font-size:2.15rem;margin:4px 0 4px}#publish-center>p,#unified-add p{font-size:.82rem;color:#6c5846;margin:3px 0 9px}
+.unified-badge{display:inline-block;border-radius:999px;background:#efe2cc;color:#6f3c05;font-size:.75rem;padding:3px 9px}
+.unified-filters{display:flex;flex-wrap:wrap;gap:5px;padding-block:4px 10px;border-bottom:1px solid #e4d7c6}.unified-filters button{min-height:44px;border:0;padding:5px 9px;border-radius:9px;background:#f5ead8;color:#633707;font-size:.75rem}.unified-filters button[aria-pressed=true]{background:#6f3c05;color:#fff9ed;font-weight:700}
+.unified-draft-list{display:grid;gap:7px}.unified-draft{display:flex;align-items:center;gap:9px;min-height:62px;border:1px solid #e4d7c6;border-radius:12px;background:#fffbf4;padding:8px}.unified-draft-label{flex:1;min-width:0;overflow-wrap:anywhere}.unified-draft-label strong,.unified-draft-label small{display:block;line-height:1.55}.unified-draft-label strong{font-size:.86rem}.unified-draft-label small{font-size:.75rem;color:#6c5846}.unified-review-action{border:1px solid #e4d7c6;background:#f5ead8;color:#6f3c05;border-radius:9px;min-height:44px;font-size:.75rem;padding:5px 8px;flex:none}
+.unified-next{border:1px solid #e4d7c6;border-inline-start:4px solid #90602d;border-radius:9px;background:#f7edde;padding:8px 10px;margin:13px 0;color:#2e2217}.unified-next p{font-size:.78rem;margin:0;color:#6c5846}
+#unified-add{position:fixed;inset:auto 0 0;margin:0 auto;max-height:calc(100dvh - 15px);inline-size:min(100%,520px);max-inline-size:100%;background:#fffaf2;border:0;border-radius:24px 24px 0 0;padding:11px 18px max(23px,env(safe-area-inset-bottom));overflow:auto;box-shadow:0 -14px 38px #5637143b}
+#unified-add::backdrop{background:#38261288}.unified-grip{width:40px;height:4px;border-radius:50px;background:#d4bd9f;margin:0 auto 9px}.unified-titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px}.unified-titlebar h2{margin:0}.unified-titlebar .compact-close{margin:0}#unified-add>.compact-row{background:#fffbf4;border:1px solid #e8dcc8;border-radius:12px;min-height:59px;margin:8px 0}
+.compact-owner [data-unified-review]{display:none!important}
+.compact-owner #compact-main[data-panel="publish-center"]>#varied-owner{display:none!important}
+.compact-owner #compact-main:not([data-panel-mode="add"]) :is(#lesson-draft-form,#varied-file-form){display:none!important}
+.compact-owner #compact-main[data-panel-mode="add"] :is(#lesson-group-admin,#lesson-grouped-published,#lesson-drafts,#lesson-linked-drafts,#varied-group-form,#varied-collection){display:none!important}
+.compact-owner #compact-main[data-panel-mode="published"] :is(#lesson-group-admin,#lesson-drafts,#lesson-linked-drafts,#varied-group-form,.varied-item:has([data-unified-review])){display:none!important}
+@media(max-width:350px){.unified-hero h2,#publish-center-title,#unified-add-title{font-size:1.87rem}.unified-draft .compact-glyph{width:32px;height:32px;min-height:32px}.unified-filters button{padding-inline:7px}}

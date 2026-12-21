@@ -28,7 +28,7 @@ async function ke(){
  const draftList=g('lesson-drafts');draftList.replaceChildren();if(!drafts?.length)draftList.append(pe('li','لا توجد مسودات دروس.'));
  for(const row of drafts||[]){
   const li=pe('li','');li.className='draft-item';const actions=pe('div','');actions.className='draft-actions';const name=Ke(row.group_id);
-  actions.append(Yo('مراجعة ونشر',()=>Qo({...row,groupTitle:name},false)));
+  const reviewButton=Yo('مراجعة ونشر',()=>Qo({...row,groupTitle:name},false));reviewButton.dataset.unifiedReview='lesson';actions.append(reviewButton);
   if(name){const button=Yo('حذف المسودة',()=>lddOpen(row,name));button.className='lesson-draft-delete';button.prepend(g('lesson-draft-delete-icon').content.firstElementChild.cloneNode(true));actions.append(button);}
   li.append(pe('strong',row.title),pe('p',name),actions);draftList.append(li);
  }
