@@ -35,7 +35,7 @@ async function ke(){
  const rank=new Map(Array.isArray(order?.orderedIds)?order.orderedIds.map((id,i)=>[id,i+1]):[]);
  const rows=(releases||[]).map(row=>{
   const li=pe('li','');li.className='draft-item';const actions=pe('div','');actions.className='draft-actions';
-  const review=Yo('إلغاء النشر',()=>Qo({...row,groupTitle:row.group_title},true));review.className='secondary lesson-unpublish';actions.append(review);li.append(pe('strong',row.title),actions);
+  const review=Yo('إلغاء النشر',()=>Qo({...row,groupTitle:row.group_title},true));review.className='secondary lesson-unpublish';review.dataset.stageManage='lesson';actions.append(review);li.append(pe('strong',row.title),actions);
   return {id:ids.get(row.draft_id),number:bookLessonNumber(row.title),rank:rank.get(row.release_id),node:li};
  });
  window.SawtiyatPanelGroups.setUploaded(H,rows);

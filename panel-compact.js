@@ -9,8 +9,9 @@ const trigger = byId('compact-menu-open');
 const close = byId('compact-menu-close');
 const back = byId('compact-return');
 const unavailable = byId('compact-unavailable');
-const names = ['publish-center','overview','editor','library','published-list','lesson-pane','owner-account','clip-stats','varied-owner'];
+const names = ['before-publish','manage-published','catalog-settings','publish-center','overview','editor','library','published-list','lesson-pane','owner-account','clip-stats','varied-owner'];
 const targets = [...main.querySelectorAll('[data-panel-target]')];
+const customStages = ['before-publish','manage-published','catalog-settings'];
 let active = 'overview';
 let mode = '';
 let ready = false;
@@ -22,8 +23,10 @@ function update() {
   main.dataset.panel = active;
   main.dataset.panelMode = mode;
   back.hidden = !ready || active === 'overview';
-  updateAvailability();
+  back.querySelector('span').textContent = mode==='before'?'رجوع إلى قبل النشر':mode==='published'?'رجوع إلى إدارة المنشور':mode==='catalog'?'رجوع إلى أقسام المكتبة':'رجوع إلى الرئيسية';
+  for (const stage of customStages) byId(stage).hidden = !ready || stage !== active;
   document.dispatchEvent(new CustomEvent('sawtiyat:panel', {detail:active}));
+  updateAvailability();
   for (const button of targets) {
     if (menu.contains(button)) {
       if (button.dataset.panelTarget === active) button.setAttribute('aria-current', 'page');
@@ -40,7 +43,7 @@ function go(name, view = '') {
   focusDestination = menu.open ? heading : null;
   if (menu.open) menu.close();
   window.scrollTo(0, 0);
-  if (!focusDestination) heading.focus({preventScroll: true});
+  if (!focusDestination && heading) heading.focus({preventScroll: true});
 }
 function sync() {
   if (!ready && !editor.hidden && !logout.hidden && welcome.hidden) {
@@ -56,6 +59,7 @@ function sync() {
     focusDestination = null;
     if (menu.open) menu.close();
     overview.hidden = true;
+    for (const stage of customStages) byId(stage).hidden = true;
     trigger.hidden = true;
     back.hidden = true;
     document.body.classList.remove('compact-owner');
@@ -72,7 +76,7 @@ if (typeof menu.showModal === 'function' && getComputedStyle(main).getPropertyVa
   });
   trigger.addEventListener('click', () => { if (ready && !menu.open) menu.showModal(); });
   close.addEventListener('click', () => menu.close());
-  back.addEventListener('click', () => go('overview'));
+  back.addEventListener('click', () => go(mode==='before'?'before-publish':mode==='published'?'manage-published':mode==='catalog'?'catalog-settings':'overview'));
   menu.addEventListener('click', e => {
     if (e.target !== menu) return;
     const r = menu.getBoundingClientRect();

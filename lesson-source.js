@@ -16,7 +16,7 @@ window.SawtiyatLessonSources=(function(){
   function rowOf(row){
    const li=node('li');li.className='draft-item';li.append(node('strong',row.title),node('p',row.group_title||''));
    const actions=node('div');actions.className='draft-actions';
-   if(row.published_at)actions.append(action('إلغاء النشر',()=>openReview(row,'unpublish')));
+   if(row.published_at){const button=action('إلغاء النشر',()=>openReview(row,'unpublish'));button.dataset.stageManage='lesson';actions.append(button);}
    else actions.append(action('حذف المسودة',()=>openReview(row,'delete')));
    li.append(actions);return li;
   }
