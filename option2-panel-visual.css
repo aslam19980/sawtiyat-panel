@@ -37,3 +37,6 @@ body[data-option2-production=ready] dialog[data-option2-review] [id^=listener-no
 dialog .option2-review-tools{display:grid;gap:9px;margin-block:8px;color:#563a20}
 dialog .option2-review-tools label.option2-notice-choice{display:flex;gap:8px;align-items:start;margin:0;font-size:13px;font-weight:600;line-height:1.65}
 dialog .option2-review-tools input[type=checkbox]{inline-size:19px;block-size:19px;min-inline-size:19px;min-block-size:19px;margin:2px 0 0;padding:0;accent-color:#754a1d;flex:none}
+
+/* The whole panel uses Cairo, including the existing tab views, headings, dialogs and form controls. */
+:root, :root body, :root body *, :root body input::placeholder, :root body textarea::placeholder, :root body input::file-selector-button { font-family: Cairo, sans-serif !important; }
