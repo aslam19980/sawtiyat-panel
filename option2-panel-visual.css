@@ -40,3 +40,10 @@ dialog .option2-review-tools input[type=checkbox]{inline-size:19px;block-size:19
 
 /* The whole panel uses Cairo, including the existing tab views, headings, dialogs and form controls. */
 :root, :root body, :root body *, :root body input::placeholder, :root body textarea::placeholder, :root body input::file-selector-button { font-family: Cairo, sans-serif !important; }
+
+/* Do not paint the legacy owner shell while the approved layout loads. Keep sign-in visible when signed out. */
+#option2-startup{display:none}
+body.compact-owner:not([data-option2-production=ready],[data-option2-fixture=ready]) > :is(header,#compact-main,footer,#option2-nav){display:none!important}
+body.compact-owner:not([data-option2-production=ready],[data-option2-fixture=ready]) > #option2-startup{display:flex;min-height:100vh;padding:24px;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#f5eee1;color:#442810;text-align:center}
+#option2-startup p{margin:0;font-size:17px;font-weight:700}
+#option2-startup a{color:#6f3c05;font-size:13px;text-decoration:underline}
