@@ -41,12 +41,14 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
   if(source?.isConnected&&!source.disabled)source.click();
  };
  const groupsBox=id('o2-native-groups');
- const snap={epoch:0,ready:false,summary:null,busy:false,file:null};
+ const snap={epoch:0,ready:false,writes:false,summary:null,busy:false,file:null};
+ const formControls=new Map([...id('o2-form').querySelectorAll('button,input,select,textarea')].map(c=>[c,c.disabled]));
+ function writeControls(enabled){for(const [c,disabled] of formControls)c.disabled=!enabled||disabled;}
  const renderText=(node,value)=>{if(node)node.textContent=String(value);};
  const setNote=msg=>renderText(id('o2-progress'),msg);
  function current(t){return navEntries.get(t)?.setAttribute('aria-current','page');}
  function reset(){
-  snap.epoch++;snap.ready=false;snap.summary=null;snap.busy=false;snap.file=null;
+  snap.epoch++;snap.ready=false;snap.writes=false;snap.summary=null;snap.busy=false;snap.file=null;writeControls(false);
   root.hidden=true; sidebar.hidden=true;groupsBox.hidden=true;if(production)delete document.body.dataset.option2Production;id('o2-rows').replaceChildren();id('o2-native-groups').replaceChildren();id('o2-form').reset();
   renderText(id('o2-file-name'),'اسحب ملف MP3 هنا أو اضغط للاختيار');setNote('');
   for(const k of ['total','bundled','online'])renderText(id('o2-'+k),'…');
@@ -64,7 +66,7 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
    const row=el('tr','');row.append(el('td','',x.title),el('td','o2-category',catNames[x.category]));
    const status=el('td','');status.append(el('span','o2-state '+x.state,x.state==='draft'?'مسودة':'منشور'));row.append(status);
    const action=el('td',''),open=el('button','o2-mini',x.state==='published'?'عرض':'مراجعة');open.type='button';
-   open.addEventListener('click',()=>{if(snap.ready&&document.body.classList.contains('compact-owner'))void runtime.openExactItem(x.id,x.category,x.state);});action.append(open);row.append(action);return row;
+   open.disabled=production&&!snap.writes;open.addEventListener('click',()=>{if(snap.ready&&(!production||snap.writes)&&document.body.classList.contains('compact-owner'))void runtime.openExactItem(x.id,x.category,x.state);});action.append(open);row.append(action);return row;
   });
   id('o2-rows').replaceChildren(...recent);
   renderText(id('o2-recent-empty'),recent.length?'':'لا توجد مواد حديثة في هذا العرض.');
@@ -100,12 +102,16 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
   if(!snap.summary&&!snap.busy){
    const epoch=++snap.epoch;snap.ready=false;snap.busy=true;id('o2-save').disabled=true;
    try{const data=await runtime.snapshot();if(epoch!==snap.epoch||!document.body.classList.contains('compact-owner'))return;
-    if(production&&(data?.mode!==productionProvider||data?.writesEnabled!==true)){reset();return;}
+    const canWrite=!production||(data?.mode===productionProvider&&data?.writesEnabled===true);
+    const closedPreview=production&&productionProvider==='r2'&&data?.mode==='legacy'&&data.writesEnabled===false;
+    if(!canWrite&&!closedPreview){reset();return;}
+    snap.writes=canWrite;
+    renderSummary(data);configureGroups();snap.ready=true;writeControls(canWrite);id('o2-save').disabled=!canWrite;
     if(productionProvider==='r2'){
-     const notice=id('o2-notice');notice.disabled=data.noticeEnabled!==true;notice.checked=false;
+     const notice=id('o2-notice');notice.disabled=!canWrite||data.noticeEnabled!==true;notice.checked=false;
      renderText(id('o2-notice-help'),notice.disabled?'الإشعارات غير مفعّلة لهذا المسار.':'اختر الإرسال عند أول نشر فقط.');
     }
-    renderSummary(data);configureGroups();snap.ready=true;id('o2-save').disabled=false;
+    if(closedPreview)setNote('التصميم الجديد متاح للعرض. رفع الصوت والنشر عبر المسار الجديد غير مفعّلين بعد.');
     if(production){document.body.dataset.option2Production='ready';sidebar.hidden=false;const tab=host.dataset.panel||panel;root.hidden=tab!=='overview';groupsBox.hidden=tab!=='catalog-settings';}
    }catch{if(epoch===snap.epoch)setNote('تعذر تأكيد حالة اللوحة. افتح مسار المسودات الحالي أو أعد تحميل الصفحة.');}
    finally{if(epoch===snap.epoch)snap.busy=false;}
@@ -115,7 +121,7 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
  if(production)document.addEventListener('sawtiyat:option2-committed',()=>{snap.summary=null;snap.file=null;id('o2-form').reset();renderText(id('o2-file-name'),'اسحب ملف MP3 هنا أو اضغط للاختيار');});
  id('o2-category').addEventListener('change',configureGroups);
  const drop=id('o2-drop'),file=id('o2-file');
- const load=f=>{if(f&&f.size>=44&&f.size<=50_000_000&&/\.mp3$/i.test(f.name)){snap.file=f;renderText(id('o2-file-name'),f.name);setNote('');}
+ const load=f=>{if(production&&!snap.writes)return;if(f&&f.size>=44&&f.size<=50_000_000&&/\.mp3$/i.test(f.name)){snap.file=f;renderText(id('o2-file-name'),f.name);setNote('');}
   else{snap.file=null;renderText(id('o2-file-name'),'اسحب ملف MP3 هنا أو اضغط للاختيار');if(f)setNote('اختر ملف MP3 لا يتجاوز 50 ميغابايت.');}};
  file.addEventListener('change',()=>load(file.files?.[0]));drop.addEventListener('dragover',event=>event.preventDefault());
  drop.addEventListener('drop',event=>{event.preventDefault();load(event.dataTransfer.files?.[0]);});
@@ -123,7 +129,7 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
  id('o2-all').addEventListener('click',()=>openNative('manage-published'));
  id('o2-catalog').addEventListener('click',()=>openNative('catalog-settings'));
  id('o2-form').addEventListener('submit',async e=>{
-  e.preventDefault();if(!snap.ready||snap.busy||!document.body.classList.contains('compact-owner'))return;
+  e.preventDefault();if(!snap.ready||(production&&!snap.writes)||snap.busy||!document.body.classList.contains('compact-owner'))return;
   const category=id('o2-category').value,title=id('o2-title').value.trim(),speaker=id('o2-speaker').value.trim(),groupId=groupRequired(category)?id('o2-group').value:null;
   if(!snap.file||!Object.hasOwn(catNames,category)||!visibleText(title,180)||(speaker&&!visibleText(speaker,120))||
      (groupRequired(category)&&!snap.summary.groups.some(x=>x.id===groupId&&x.category===category))){setNote('تحقق من الملف والعنوان والقسم.');return;}
@@ -135,7 +141,7 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
    setNote('تم حفظ المسودة فقط. راجعها قبل النشر.');
    await runtime.reviewSavedDraft(saved,{sendOnFirst:snap.summary.mode==='legacy'?null:id('o2-notice').checked});
   }catch{if(snap.epoch===epoch)setNote('تعذر تأكيد حفظ المسودة. تحقق من قائمة المسودات قبل المحاولة مرة أخرى.');}
-  finally{if(snap.epoch===epoch){snap.busy=false;id('o2-save').disabled=false;}}
+  finally{if(snap.epoch===epoch){snap.busy=false;id('o2-save').disabled=production&&!snap.writes;}}
  });
  return {reset,previewRefresh:()=>refresh(host.dataset.panel||'overview')};
 }

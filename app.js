@@ -1,4 +1,4 @@
-import {connectProductionOwnerPanel,saveOption2R2Audio} from './option2-owner-runtime.mjs';
+import {connectProductionOwnerPanel,saveOption2R2Audio} from './option2-owner-runtime.mjs?v=cairo-closed-20261224';
 import {createOption2Dialogs} from './option2-native-dialogs.mjs';
 
 const listenerNoticeEpoch=new WeakMap();

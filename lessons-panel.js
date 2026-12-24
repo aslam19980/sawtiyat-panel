@@ -1,4 +1,4 @@
-import {installOption2LessonAdapter} from './option2-owner-runtime.mjs';
+import {installOption2LessonAdapter} from './option2-owner-runtime.mjs?v=cairo-closed-20261224';
 
 const listenerNoticeEpoch=new WeakMap();
 async function listenerNoticeReview(route, publish, ready, dialog){

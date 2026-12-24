@@ -1,5 +1,5 @@
 // Browser bridge for the exact production panel. No credentials are exposed to the DOM or to R2.
-import {mountProductionOwnerPanel} from './option2-panel-integration.mjs';
+import {mountProductionOwnerPanel} from './option2-panel-integration.mjs?v=cairo-closed-20261224';
 const root='/functions/v1/sawtiyat-r2-option2/owner/';
 const fixedOrigin='https://aslam19980.github.io',fixedPath='/sawtiyat-panel/';
 const cats=new Set(['sermon','lecture','women-lecture','lesson','varied']);
