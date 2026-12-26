@@ -1,5 +1,5 @@
 // Browser bridge for the exact production panel. No credentials are exposed to the DOM or to R2.
-import {mountProductionOwnerPanel} from './option2-panel-integration.mjs?v=startup-fallback-20261226';
+import {mountProductionOwnerPanel} from './option2-panel-integration.mjs?v=startup-auto-retry-20261226';
 const root='/functions/v1/sawtiyat-r2-option2/owner/';
 const fixedOrigin='https://aslam19980.github.io',fixedPath='/sawtiyat-panel/';
 const cats=new Set(['sermon','lecture','women-lecture','lesson','varied']);
@@ -60,8 +60,8 @@ export function connectProductionOwnerPanel({document,location,ownerRequest,owne
   if(!b?.isConnected||b.disabled)throw unavailable();b.click();
  }
  const runtime={
-  async snapshot(){
-   const g=generation;check(g);const [s,m]=await Promise.all([req('summary'),req('status')]);check(g);
+  async snapshot({signal}={}){
+   const g=generation;check(g);const [s,m]=await Promise.all([req('summary',{signal}),req('status',{signal})]);check(g);
    if(s?.mode!==m?.provider||!Number.isSafeInteger(m?.generation)||m.generation<1||s.generation!==m.generation)throw unavailable();
    return {...s,writesEnabled:m.provider===productionProvider&&m.writesEnabled===true,speakerEnabled:m.speakerEnabled===true,...productionProvider==='r2'?{noticeEnabled:m.noticeEnabled===true}:{} };
   },

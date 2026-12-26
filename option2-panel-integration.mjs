@@ -41,7 +41,7 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
   if(source?.isConnected&&!source.disabled)source.click();
  };
  const groupsBox=id('o2-native-groups');
- const snap={epoch:0,ready:false,writes:false,summary:null,busy:false,file:null};
+ const snap={epoch:0,ready:false,writes:false,summary:null,busy:false,file:null,startup:null,exhausted:false};
  const formControls=new Map([...id('o2-form').querySelectorAll('button,input,select,textarea')].map(c=>[c,c.disabled]));
  function writeControls(enabled){for(const [c,disabled] of formControls)c.disabled=!enabled||disabled;}
  const renderText=(node,value)=>{if(node)node.textContent=String(value);};
@@ -49,18 +49,34 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
  function startupFailed(failed){
   if(!production)return;
   const startup=id('option2-startup');
-  renderText(startup?.querySelector('[role=status]'),failed?'تعذر تحميل لوحة التحكم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.':'جاري تحميل لوحة التحكم…');
-  renderText(startup?.querySelector('a'),failed?'إعادة المحاولة':'إعادة تحميل الصفحة');
+  renderText(startup?.querySelector('[role=status]'),failed?'تعذر تحميل لوحة التحكم بعد عدة محاولات. تحقق من اتصالك بالإنترنت ثم افتح الصفحة من جديد.':'جاري تحميل لوحة التحكم…');
  }
- async function startupSnapshot(){
+ function startupPause(ms,signal){
+  signal.throwIfAborted();
+  return new Promise((resolve,reject)=>{
+   const stop=()=>{clearTimeout(timer);reject(signal.reason);};
+   const timer=setTimeout(()=>{signal.removeEventListener('abort',stop);resolve();},ms);
+   signal.addEventListener('abort',stop,{once:true});
+  });
+ }
+ async function startupSnapshot(signal,initial){
   if(!production)return runtime.snapshot();
-  let timer;
-  try{return await Promise.race([runtime.snapshot(),new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(Error('Owner startup timed out')),8000);
-  })]);}finally{clearTimeout(timer);}
+  // The ordinary owner startup is read-only. No writes, page reloads or duplicate retry loops.
+  const deadlines=initial?[8000,6000,6000]:[8000], waits=[0,450,950];
+  for(let i=0;i<deadlines.length;i++){
+   signal.throwIfAborted();
+   if(waits[i])await startupPause(waits[i],signal);
+   const attempt=new AbortController(),combined=AbortSignal.any([signal,attempt.signal]);
+   try{
+    return await Promise.race([runtime.snapshot({signal:combined}),startupPause(deadlines[i],combined).then(()=>{throw Error('Owner startup timed out');})]);
+   }catch(error){
+    if(signal.aborted||i===deadlines.length-1)throw error;
+   }finally{attempt.abort();}
+  }
  }
  function current(t){return navEntries.get(t)?.setAttribute('aria-current','page');}
  function reset(){
+  snap.startup?.abort();snap.startup=null;snap.exhausted=false;
   snap.epoch++;snap.ready=false;snap.writes=false;snap.summary=null;snap.busy=false;snap.file=null;writeControls(false);
   root.hidden=true; sidebar.hidden=true;groupsBox.hidden=true;if(production)delete document.body.dataset.option2Production;id('o2-rows').replaceChildren();id('o2-native-groups').replaceChildren();id('o2-form').reset();
   renderText(id('o2-file-name'),'اسحب ملف MP3 هنا أو اضغط للاختيار');setNote('');startupFailed(false);
@@ -112,9 +128,10 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
   for(const b of navEntries.values())b.removeAttribute('aria-current');current(panel);
   if(!document.body.classList.contains('compact-owner')){reset();return;}
   if(!production||snap.ready){sidebar.hidden=false;root.hidden=panel!=='overview';groupsBox.hidden=panel!=='catalog-settings';}
-  if(!snap.summary&&!snap.busy){
-   const epoch=++snap.epoch;snap.ready=false;snap.busy=true;id('o2-save').disabled=true;startupFailed(false);
-   try{const data=await startupSnapshot();if(epoch!==snap.epoch||!document.body.classList.contains('compact-owner'))return;
+  if(!snap.summary&&!snap.busy&&!snap.exhausted){
+   const initial=!snap.ready, epoch=++snap.epoch, startup=new AbortController();snap.startup=startup;
+   snap.ready=false;snap.busy=true;id('o2-save').disabled=true;startupFailed(false);
+   try{const data=await startupSnapshot(startup.signal,initial);if(epoch!==snap.epoch||!document.body.classList.contains('compact-owner'))return;
     const canWrite=!production||(data?.mode===productionProvider&&data?.writesEnabled===true);
     const closedPreview=production&&productionProvider==='r2'&&data?.mode==='legacy'&&data.writesEnabled===false;
     if(!canWrite&&!closedPreview)throw Error('Owner writer mode unavailable');
@@ -126,8 +143,8 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
     }
     if(closedPreview)setNote('التصميم الجديد متاح للعرض. رفع الصوت والنشر عبر المسار الجديد غير مفعّلين بعد.');
     if(production){document.body.dataset.option2Production='ready';sidebar.hidden=false;const tab=host.dataset.panel||panel;root.hidden=tab!=='overview';groupsBox.hidden=tab!=='catalog-settings';}
-   }catch{if(epoch===snap.epoch){reset();startupFailed(true);setNote('تعذر تأكيد حالة اللوحة. أعد تحميل الصفحة.');}}
-   finally{if(epoch===snap.epoch)snap.busy=false;}
+   }catch{if(epoch===snap.epoch){reset();snap.exhausted=true;startupFailed(true);}}
+   finally{if(epoch===snap.epoch){snap.startup=null;snap.busy=false;}}
   }
  };
  document.addEventListener('sawtiyat:panel',e=>{if(e.detail===null)reset();else queueMicrotask(()=>refresh(e.detail));});

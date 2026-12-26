@@ -1,4 +1,4 @@
-import {installOption2LessonAdapter} from './option2-owner-runtime.mjs?v=startup-fallback-20261226';
+import {installOption2LessonAdapter} from './option2-owner-runtime.mjs?v=startup-auto-retry-20261226';
 
 const listenerNoticeEpoch=new WeakMap();
 async function listenerNoticeReview(route, publish, ready, dialog){
