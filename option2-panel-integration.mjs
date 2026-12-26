@@ -46,11 +46,24 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
  function writeControls(enabled){for(const [c,disabled] of formControls)c.disabled=!enabled||disabled;}
  const renderText=(node,value)=>{if(node)node.textContent=String(value);};
  const setNote=msg=>renderText(id('o2-progress'),msg);
+ function startupFailed(failed){
+  if(!production)return;
+  const startup=id('option2-startup');
+  renderText(startup?.querySelector('[role=status]'),failed?'تعذر تحميل لوحة التحكم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.':'جاري تحميل لوحة التحكم…');
+  renderText(startup?.querySelector('a'),failed?'إعادة المحاولة':'إعادة تحميل الصفحة');
+ }
+ async function startupSnapshot(){
+  if(!production)return runtime.snapshot();
+  let timer;
+  try{return await Promise.race([runtime.snapshot(),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('Owner startup timed out')),8000);
+  })]);}finally{clearTimeout(timer);}
+ }
  function current(t){return navEntries.get(t)?.setAttribute('aria-current','page');}
  function reset(){
   snap.epoch++;snap.ready=false;snap.writes=false;snap.summary=null;snap.busy=false;snap.file=null;writeControls(false);
   root.hidden=true; sidebar.hidden=true;groupsBox.hidden=true;if(production)delete document.body.dataset.option2Production;id('o2-rows').replaceChildren();id('o2-native-groups').replaceChildren();id('o2-form').reset();
-  renderText(id('o2-file-name'),'اسحب ملف MP3 هنا أو اضغط للاختيار');setNote('');
+  renderText(id('o2-file-name'),'اسحب ملف MP3 هنا أو اضغط للاختيار');setNote('');startupFailed(false);
   for(const k of ['total','bundled','online'])renderText(id('o2-'+k),'…');
  }
  function renderSummary(s){
@@ -100,11 +113,11 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
   if(!document.body.classList.contains('compact-owner')){reset();return;}
   if(!production||snap.ready){sidebar.hidden=false;root.hidden=panel!=='overview';groupsBox.hidden=panel!=='catalog-settings';}
   if(!snap.summary&&!snap.busy){
-   const epoch=++snap.epoch;snap.ready=false;snap.busy=true;id('o2-save').disabled=true;
-   try{const data=await runtime.snapshot();if(epoch!==snap.epoch||!document.body.classList.contains('compact-owner'))return;
+   const epoch=++snap.epoch;snap.ready=false;snap.busy=true;id('o2-save').disabled=true;startupFailed(false);
+   try{const data=await startupSnapshot();if(epoch!==snap.epoch||!document.body.classList.contains('compact-owner'))return;
     const canWrite=!production||(data?.mode===productionProvider&&data?.writesEnabled===true);
     const closedPreview=production&&productionProvider==='r2'&&data?.mode==='legacy'&&data.writesEnabled===false;
-    if(!canWrite&&!closedPreview){reset();return;}
+    if(!canWrite&&!closedPreview)throw Error('Owner writer mode unavailable');
     snap.writes=canWrite;
     renderSummary(data);configureGroups();snap.ready=true;writeControls(canWrite);id('o2-save').disabled=!canWrite;
     if(productionProvider==='r2'){
@@ -113,7 +126,7 @@ function mountOwnerPanel({document,runtime,location,production,productionProvide
     }
     if(closedPreview)setNote('التصميم الجديد متاح للعرض. رفع الصوت والنشر عبر المسار الجديد غير مفعّلين بعد.');
     if(production){document.body.dataset.option2Production='ready';sidebar.hidden=false;const tab=host.dataset.panel||panel;root.hidden=tab!=='overview';groupsBox.hidden=tab!=='catalog-settings';}
-   }catch{if(epoch===snap.epoch)setNote('تعذر تأكيد حالة اللوحة. افتح مسار المسودات الحالي أو أعد تحميل الصفحة.');}
+   }catch{if(epoch===snap.epoch){reset();startupFailed(true);setNote('تعذر تأكيد حالة اللوحة. أعد تحميل الصفحة.');}}
    finally{if(epoch===snap.epoch)snap.busy=false;}
   }
  };
